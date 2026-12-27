@@ -135,12 +135,13 @@ def main(
     if ctx.invoked_subcommand is not None:
         return
 
-    if not json_output and not no_banner and target is not None:
-        show_banner(version=__version__, animate=not no_anim)
-
     if target is None:
         if interactive:
-            start_repl(console, animate_banner=not no_anim)
+            start_repl(
+                console,
+                animate_banner=not no_anim,
+                show_header=not no_banner,
+            )
             return
         if not json_output and not no_banner:
             show_banner(version=__version__, animate=not no_anim)
@@ -152,8 +153,16 @@ def main(
         return
 
     if interactive:
-        start_repl(console, initial_target=target, animate_banner=False)
+        start_repl(
+            console,
+            initial_target=target,
+            animate_banner=not no_anim,
+            show_header=not no_banner,
+        )
         return
+
+    if not json_output and not no_banner:
+        show_banner(version=__version__, animate=not no_anim)
 
     try:
         report = run_triage(target)
