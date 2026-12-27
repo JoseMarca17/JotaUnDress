@@ -8,7 +8,7 @@ import shutil
 import sys
 import time
 
-ART = r"""
+FULL_ART = r"""
      ██╗ ██████╗ ████████╗ █████╗ ██╗   ██╗███╗   ██╗██████╗ ██████╗ ███████╗███████╗███████╗
      ██║██╔═══██╗╚══██╔══╝██╔══██╗██║   ██║████╗  ██║██╔══██╗██╔══██╗██╔════╝██╔════╝██╔════╝
      ██║██║   ██║   ██║   ███████║██║   ██║██╔██╗ ██║██║  ██║██████╔╝█████╗  ███████╗███████╗
@@ -17,7 +17,18 @@ ART = r"""
  ╚════╝  ╚═════╝    ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝╚═════╝ ╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝
 """.strip("\n").splitlines()
 
-WIDTH = max(len(line) for line in ART)
+# Compact big banner for narrow terminals (44-92 columns) so it never collapses to 1 line.
+COMPACT_ART = r"""
+     ██╗ ██╗   ██╗ ██████╗
+     ██║ ██║   ██║ ██╔══██╗
+     ██║ ██║   ██║ ██║  ██║
+██   ██║ ██║   ██║ ██║  ██║
+╚█████╔╝ ╚██████╔╝ ██████╔╝
+ ╚════╝   ╚═════╝  ╚═════╝
+""".strip("\n").splitlines()
+
+FULL_WIDTH = max(len(line) for line in FULL_ART)
+COMPACT_WIDTH = max(len(line) for line in COMPACT_ART)
 GLITCH_CHARS = "†‡░▒▓×/\\01#*"
 
 # Palette: Gothic Crimson -> Deep Blood Rose (distinct from purple/magenta)
@@ -49,25 +60,9 @@ def _ornament_rule(width: int) -> str:
     return ("━" * side_len) + center + ("━" * side_len)
 
 
-def show_banner(version: str = "0.1.0", animate: bool = True) -> None:
-    """Render the JotaUndress gothic banner with optional glitch reveal."""
-    if os.name == "nt":
-        os.system("")
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-
-    is_tty = sys.stdout.isatty()
-    color_on = is_tty and "NO_COLOR" not in os.environ
-    term_width = shutil.get_terminal_size(fallback=(100, 24)).columns
-
-    if term_width < WIDTH:
-        tag = f"† JOTAUNDRESS v{version} †"
-        print(_fg(tag, START_RGB, color_on))
-        print(_fg("Forensics & Steganography Engine :: by j0t4x17", BONE_RGB, color_on))
-        return
-
-    for idx, line in enumerate(ART):
-        rgb = _gradient_rgb(idx, len(ART))
+def _render_lines(lines: list[str], animate: bool, color_on: bool) -> None:
+    for idx, line in enumerate(lines):
+        rgb = _gradient_rgb(idx, len(lines))
         if animate and color_on:
             for noise_level in (0.55, 0.25, 0.08):
                 glitched = "".join(
@@ -81,15 +76,38 @@ def show_banner(version: str = "0.1.0", animate: bool = True) -> None:
             print("\r", end="")
         print(_fg(line, rgb, color_on))
 
-    rule = _ornament_rule(WIDTH)
+
+def show_banner(version: str = "0.1.0", animate: bool = True) -> None:
+    """Render the JotaUndress gothic banner, adapting cleanly to terminal width."""
+    if os.name == "nt":
+        os.system("")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    is_tty = sys.stdout.isatty()
+    color_on = is_tty and "NO_COLOR" not in os.environ
+    term_width = shutil.get_terminal_size(fallback=(100, 24)).columns
+
+    if term_width >= FULL_WIDTH:
+        _render_lines(FULL_ART, animate, color_on)
+        rule_width = FULL_WIDTH
+    elif term_width >= COMPACT_WIDTH + 6:
+        _render_lines(COMPACT_ART, animate, color_on)
+        rule_width = max(COMPACT_WIDTH + 16, min(term_width - 2, 54))
+    else:
+        tag = f"† JOTAUNDRESS v{version} †"
+        print(_fg(tag, START_RGB, color_on))
+        print(_fg("Forensics & Steganography Engine :: by j0t4x17", BONE_RGB, color_on))
+        return
+
+    rule = _ornament_rule(rule_width)
     print(_fg(rule, ASH_RGB, color_on))
     print(
         _fg("  [†]", START_RGB, color_on)
-        + _fg(f" v{version} ", BONE_RGB, color_on)
+        + _fg(f" JOTAUNDRESS v{version} ", BONE_RGB, color_on)
         + _fg("::", ASH_RGB, color_on)
         + _fg(" by j0t4x17 ", BONE_RGB, color_on)
         + _fg("::", ASH_RGB, color_on)
         + _fg(" strip every file down to the bone", (161, 161, 170), color_on)
     )
     print(_fg("━" * len(rule), ASH_RGB, color_on))
-
