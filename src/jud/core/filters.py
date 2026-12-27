@@ -144,3 +144,4 @@ class FilterEngine:
     def _bit_plane(channel: Any, bit: int, np_mod: Any) -> Any:
         plane = (((channel >> bit) & 1) * 255).astype(np_mod.uint8)
         return np_mod.stack([plane, plane, plane], axis=-1)
+

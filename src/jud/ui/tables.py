@@ -114,3 +114,4 @@ def print_triage_report(report: AnalysisReport, console: Console) -> None:
         actions_table.add_row(f"[{index}]", action.label, action.reason)
 
     console.print(actions_table)
+

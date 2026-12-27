@@ -153,3 +153,4 @@ def extract_hits(data: bytes, hits: list[CarvedHit], output_dir: str | Path = "j
         written.append(dest)
 
     return written
+

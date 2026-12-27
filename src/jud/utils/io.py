@@ -52,3 +52,4 @@ def format_size(size_bytes: int) -> str:
             return f"{value:.2f} {unit}"
         value /= 1024.0
     return f"{size_bytes} B"
+

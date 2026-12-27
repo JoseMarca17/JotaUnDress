@@ -148,3 +148,4 @@ def analyze_archive(data: bytes, format_name: str) -> list[Finding]:
     if format_name == "ZIP":
         return analyze_zip(data)
     return []
+

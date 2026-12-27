@@ -29,3 +29,4 @@ def test_triage_image_suggests_viewer_and_lsb(tmp_path: Path) -> None:
     action_ids = {action.action_id for action in report.actions}
     assert "viewer" in action_ids
     assert "lsb" in action_ids
+

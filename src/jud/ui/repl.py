@@ -249,3 +249,4 @@ def start_repl(
                 f"[{RICH_THEME['warn']}]Unknown command '/{cmd}'.[/] "
                 "Try [bold #e4e4e7]/help[/]."
             )
+

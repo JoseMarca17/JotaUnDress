@@ -19,3 +19,4 @@ def test_parse_simple_slash_command() -> None:
     cmd, args = parse_repl_line("/carve")
     assert cmd == "carve"
     assert args == []
+

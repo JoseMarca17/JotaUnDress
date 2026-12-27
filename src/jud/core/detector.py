@@ -227,3 +227,4 @@ def analyze_entropy(data: bytes, block_size: int = 4096, max_spark_blocks: int =
         block_values=spark_values,
         high_regions=high_regions,
     )
+

@@ -166,3 +166,4 @@ def analyze_document(data: bytes, format_name: str) -> list[Finding]:
     if format_name in ("DOCX", "XLSX", "PPTX"):
         return analyze_office(data)
     return []
+

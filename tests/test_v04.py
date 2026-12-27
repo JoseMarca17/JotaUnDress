@@ -51,3 +51,4 @@ def test_external_tool_runner_handles_missing_cleanly() -> None:
     res = run_external_tool("zsteg", ["dummy.png"])
     assert res.tool == "zsteg"
     assert isinstance(res.available, bool)
+

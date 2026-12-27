@@ -57,3 +57,4 @@ def test_block_entropy_finds_high_region() -> None:
     assert len(profile.high_regions) == 1
     assert profile.high_regions[0].offset == 4096
     assert profile.high_regions[0].length == 4096
+

@@ -221,3 +221,4 @@ def launch_viewer(image_path: str | Path) -> None:
     window = VisualLabWindow(Path(image_path).expanduser().resolve())
     window.show()
     app.exec()
+

@@ -84,3 +84,4 @@ def build_qt_stylesheet() -> str:
         color: {p['text_muted']};
     }}
     """
+

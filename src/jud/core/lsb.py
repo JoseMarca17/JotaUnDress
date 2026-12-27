@@ -95,3 +95,4 @@ def pair_of_values_score(channel_values: Sequence[int]) -> float:
     # Lower average deviation per pair suggests heavily equalized LSB pairs.
     avg_stat = chi_sq / used_pairs
     return max(0.0, min(1.0, 1.0 - (avg_stat / 10.0)))
+

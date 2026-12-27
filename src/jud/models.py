@@ -101,3 +101,4 @@ class AnalysisReport:
         for finding in data["findings"]:
             finding["severity"] = finding["severity"].value
         return data
+

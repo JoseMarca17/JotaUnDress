@@ -84,3 +84,4 @@ def test_bmp_and_gif_analyzers() -> None:
     )
     gif_findings = analyze_gif(gif)
     assert any("Animated GIF" in f.title for f in gif_findings)
+

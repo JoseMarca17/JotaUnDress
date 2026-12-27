@@ -92,3 +92,4 @@ def show_banner(version: str = "0.1.0", animate: bool = True) -> None:
         + _fg(" strip every file down to the bone", (161, 161, 170), color_on)
     )
     print(_fg("━" * len(rule), ASH_RGB, color_on))
+

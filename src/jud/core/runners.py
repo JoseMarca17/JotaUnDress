@@ -75,3 +75,4 @@ def run_exiftool(target: str | Path, timeout: int = 20) -> ToolResult:
 def run_zsteg(target: str | Path, timeout: int = 30) -> ToolResult:
     """Run zsteg on a PNG/BMP image."""
     return run_external_tool("zsteg", [str(target)], timeout=timeout)
+

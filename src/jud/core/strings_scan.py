@@ -107,3 +107,4 @@ def scan_strings(data: bytes, min_length: int = 4) -> StringsReport:
                 report.trailing_ws_lines += 1
 
     return report
+

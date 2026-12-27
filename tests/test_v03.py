@@ -60,3 +60,4 @@ def test_office_analyzer_detects_media_comments_and_hidden_sheet() -> None:
     assert any("media" in t.lower() for t in titles)
     assert any("comment" in t.lower() for t in titles)
     assert any("Hidden Excel" in t for t in titles)
+

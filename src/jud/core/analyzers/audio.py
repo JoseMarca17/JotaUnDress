@@ -194,3 +194,4 @@ def analyze_audio(data: bytes, format_name: str) -> list[Finding]:
     if format_name == "WAV":
         return analyze_wav(data)
     return []
+

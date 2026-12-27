@@ -316,3 +316,4 @@ def analyze_image(data: bytes, format_name: str) -> list[Finding]:
     if format_name == "GIF":
         return analyze_gif(data)
     return []
+

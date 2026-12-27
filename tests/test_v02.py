@@ -31,3 +31,4 @@ def test_pair_of_values_score_detects_equalized_pairs() -> None:
 
     assert pair_of_values_score(equalized) > 0.85
     assert pair_of_values_score(skewed) < 0.2
+
