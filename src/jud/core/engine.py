@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from jud.core.analyzers.image import analyze_image
+from jud.core.carver import scan_embedded
 from jud.core.detector import analyze_entropy, detect_identity
+from jud.core.strings_scan import scan_strings
 from jud.models import (
     AnalysisReport,
     FileFamily,
@@ -152,5 +155,59 @@ def run_triage(path: str | Path) -> AnalysisReport:
     )
 
     report.findings = _build_base_findings(report)
+
+    if identity.family == FileFamily.IMAGE:
+        report.findings.extend(analyze_image(data, identity.format_name))
+
+    # Fast tail/embedded preview during Phase-1 triage (no files written yet).
+    carved = scan_embedded(data, identity.format_name)
+    for hit in carved[:5]:
+        if hit.is_tail:
+            report.findings.append(
+                Finding(
+                    severity=Severity.CRITICAL,
+                    category="tail",
+                    title=f"Tail payload detected ({hit.kind})",
+                    detail=f"{hit.length} bytes at offset 0x{hit.offset:X} ({hit.note}).",
+                    offset=hit.offset,
+                    length=hit.length,
+                    suggested_action="carve",
+                )
+            )
+        else:
+            report.findings.append(
+                Finding(
+                    severity=Severity.WARNING,
+                    category="carve",
+                    title=f"Embedded {hit.kind} signature",
+                    detail=f"Found at offset 0x{hit.offset:X} ({hit.note}).",
+                    offset=hit.offset,
+                    suggested_action="carve",
+                )
+            )
+
+    # Highlight immediate flag hits or zero-width steganography.
+    strings_res = scan_strings(data)
+    for flag_hit in strings_res.flags[:5]:
+        report.findings.append(
+            Finding(
+                severity=Severity.CRITICAL,
+                category="string",
+                title="Flag pattern detected",
+                detail=f"{flag_hit.value} (offset 0x{flag_hit.offset:X}, {flag_hit.encoding})",
+                offset=flag_hit.offset,
+            )
+        )
+    if strings_res.zero_width_count > 0:
+        report.findings.append(
+            Finding(
+                severity=Severity.WARNING,
+                category="text-stego",
+                title="Zero-width Unicode characters detected",
+                detail=f"Found {strings_res.zero_width_count} invisible codepoint(s).",
+            )
+        )
+
     report.actions = _build_recommended_actions(report)
     return report
+
