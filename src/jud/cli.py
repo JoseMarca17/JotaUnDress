@@ -19,6 +19,7 @@ from jud.core.engine import run_triage
 from jud.core.runners import available_tools
 from jud.core.strings_scan import scan_strings
 from jud.models import AnalysisReport
+from jud.ui.repl import start_repl
 from jud.ui.tables import print_triage_report
 from jud.ui.theme import RICH_THEME
 from jud.utils.banner import show_banner
@@ -134,14 +135,24 @@ def main(
     if ctx.invoked_subcommand is not None:
         return
 
-    if not json_output and not no_banner:
+    if not json_output and not no_banner and target is not None:
         show_banner(version=__version__, animate=not no_anim)
 
     if target is None:
+        if interactive:
+            start_repl(console, animate_banner=not no_anim)
+            return
+        if not json_output and not no_banner:
+            show_banner(version=__version__, animate=not no_anim)
         console.print(
             "[#a1a1aa]Usage:[/] [bold #e4e4e7]jud <file>[/]  "
-            "[#a1a1aa](try[/] [bold #e4e4e7]jud --help[/] [#a1a1aa]for options)[/]"
+            "[#a1a1aa]•[/]  [bold #e4e4e7]jud -i[/] [#a1a1aa](interactive REPL)[/]  "
+            "[#a1a1aa]•[/]  [bold #e4e4e7]jud --help[/]"
         )
+        return
+
+    if interactive:
+        start_repl(console, initial_target=target, animate_banner=False)
         return
 
     try:
@@ -156,8 +167,14 @@ def main(
 
     print_triage_report(report, console)
 
-    if interactive and report.actions:
-        _interactive_menu(report)
+
+@app.command()
+def repl(
+    target: Optional[Path] = typer.Argument(None, help="Optional initial file to triage."),
+    no_anim: bool = typer.Option(False, "--no-anim", help="Disable banner glitch animation."),
+) -> None:
+    """Start the interactive gothic REPL session."""
+    start_repl(console, initial_target=target, animate_banner=not no_anim)
 
 
 @app.command()
