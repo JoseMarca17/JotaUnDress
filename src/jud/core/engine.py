@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from jud.core.analyzers.archive import analyze_archive
+from jud.core.analyzers.document import analyze_document
 from jud.core.analyzers.image import analyze_image
 from jud.core.carver import scan_embedded
 from jud.core.detector import analyze_entropy, detect_identity
@@ -158,6 +160,10 @@ def run_triage(path: str | Path) -> AnalysisReport:
 
     if identity.family == FileFamily.IMAGE:
         report.findings.extend(analyze_image(data, identity.format_name))
+    elif identity.family == FileFamily.ARCHIVE:
+        report.findings.extend(analyze_archive(data, identity.format_name))
+    elif identity.family == FileFamily.DOCUMENT:
+        report.findings.extend(analyze_document(data, identity.format_name))
 
     # Fast tail/embedded preview during Phase-1 triage (no files written yet).
     carved = scan_embedded(data, identity.format_name)
