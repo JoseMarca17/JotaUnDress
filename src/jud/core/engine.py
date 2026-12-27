@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from jud.core.analyzers.archive import analyze_archive
+from jud.core.analyzers.audio import analyze_audio
 from jud.core.analyzers.document import analyze_document
 from jud.core.analyzers.image import analyze_image
 from jud.core.carver import scan_embedded
@@ -160,6 +161,8 @@ def run_triage(path: str | Path) -> AnalysisReport:
 
     if identity.family == FileFamily.IMAGE:
         report.findings.extend(analyze_image(data, identity.format_name))
+    elif identity.family == FileFamily.AUDIO:
+        report.findings.extend(analyze_audio(data, identity.format_name))
     elif identity.family == FileFamily.ARCHIVE:
         report.findings.extend(analyze_archive(data, identity.format_name))
     elif identity.family == FileFamily.DOCUMENT:

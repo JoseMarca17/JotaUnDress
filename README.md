@@ -70,7 +70,8 @@ jotaundress/
 ## Roadmap
 
 - [x] **Base:** Project skeleton, gothic CLI banner & theme, unified models, magic-byte detector, block entropy, Phase-1 triage & tests.
-- [ ] **v0.1:** Strings/zero-width scanner, validated carver (`./jud_out/`), PNG/JPEG/BMP/GIF analyzer (`IHDR` CRC brute, `zTXt`, tail).
-- [ ] **v0.2:** NumPy filter engine + single-window `PySide6` Visual Lab (StegOnline++) & LSB extractor.
-- [ ] **v0.3:** ZIP (pseudo-encryption + repair, AES/ZipCrypto), PDF (`%%EOF`, `FlateDecode`, invisible text), Office XML/media.
-- [ ] **v0.4:** Audio lab (spectrogram, `L-R`, WAV LSB, DTMF) & optional wrappers (`zsteg`, `steghide`, `stegseek`, `exiftool`).
+- [x] **v0.1:** Strings/zero-width scanner, validated carver (`./jud_out/`), PNG/JPEG/BMP/GIF analyzer (`IHDR` CRC brute, `zTXt`, tail).
+- [x] **v0.2:** NumPy filter engine + single-window `PySide6` Visual Lab (StegOnline++) & LSB extractor.
+- [x] **v0.3:** ZIP (pseudo-encryption + repair, AES/ZipCrypto), PDF (`%%EOF`, `FlateDecode`, invisible text), Office XML/media.
+- [x] **v0.4:** Audio lab (spectrogram, WAV LSB, DTMF Goertzel) & optional wrappers (`zsteg`, `steghide`, `stegseek`, `exiftool`).
+
