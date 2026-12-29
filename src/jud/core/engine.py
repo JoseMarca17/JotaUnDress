@@ -83,17 +83,17 @@ def _build_base_findings(report: AnalysisReport) -> list[Finding]:
 
 
 def _build_recommended_actions(report: AnalysisReport) -> list[RecommendedAction]:
-    """Assemble context-aware next steps based on the detected file family."""
+    """Assemble clear, context-aware next steps in Spanish for the detected file family."""
     actions: list[RecommendedAction] = [
         RecommendedAction(
             action_id="strings",
-            label="Scan filtered strings (flags, URLs, Base64, zero-width)",
-            reason="Fast sweep for readable clues across any binary or text file.",
+            label="Buscar texto oculto / flags",
+            reason="Escanea ASCII, UTF-16, URLs, Base64, hex y caracteres invisibles.",
         ),
         RecommendedAction(
             action_id="carve",
-            label="Inspect tail & carve embedded signatures",
-            reason="Extract appended or hidden containers into ./jud_out/.",
+            label="Extraer archivos escondidos (tail / carving)",
+            reason="Saca datos pegados al final o embebidos y los guarda en ./jud_out/.",
         ),
     ]
 
@@ -103,13 +103,13 @@ def _build_recommended_actions(report: AnalysisReport) -> list[RecommendedAction
             [
                 RecommendedAction(
                     action_id="viewer",
-                    label="Open Visual Lab (bit planes, XOR, contrast, pixel inspector)",
-                    reason=f"Interactive filter viewer for {report.identity.format_name} files.",
+                    label="Analizar ahora por filtros visuales (Visual Lab)",
+                    reason=f"Abre la ventana StegOnline++ para esta imagen {report.identity.format_name}.",
                 ),
                 RecommendedAction(
                     action_id="lsb",
-                    label="Run LSB / MSB statistical scan & extraction",
-                    reason="Check hidden bitstreams across channel orders.",
+                    label="Revisar bits ocultos (LSB / MSB)",
+                    reason="Busca mensajes escondidos en los canales de color.",
                 ),
             ]
         )
@@ -117,26 +117,34 @@ def _build_recommended_actions(report: AnalysisReport) -> list[RecommendedAction
         actions.append(
             RecommendedAction(
                 action_id="spectrogram",
-                label="Generate spectrogram & inspect audio channels",
-                reason="Spot text or patterns drawn in frequencies.",
+                label="Generar espectrograma / revisar audio",
+                reason="Detecta texto o dibujos escondidos en frecuencias y tonos DTMF.",
             )
         )
     elif family == FileFamily.DOCUMENT:
         actions.append(
             RecommendedAction(
                 action_id="doc_inspect",
-                label="Inspect streams, hidden objects, or embedded XML/media",
-                reason=f"Deep structure inspection for {report.identity.format_name}.",
+                label="Inspeccionar estructura interna del documento",
+                reason=f"Revisa streams, objetos ocultos o XML/media en este {report.identity.format_name}.",
             )
         )
     elif family == FileFamily.ARCHIVE:
         actions.append(
             RecommendedAction(
                 action_id="archive_inspect",
-                label="Inspect encryption flags, pseudo-encryption & comments",
-                reason=f"Check header tricks in {report.identity.format_name} archives.",
+                label="Revisar cifrado, comentarios y cabeceras del archivo",
+                reason=f"Comprueba trucos como pseudo-encryption en {report.identity.format_name}.",
             )
         )
+        if report.identity.format_name == "ZIP":
+            actions.append(
+                RecommendedAction(
+                    action_id="repair_zip",
+                    label="Reparar pseudo-encryption del ZIP",
+                    reason="Genera una copia limpia en ./jud_out/ quitando bits falsos de cifrado.",
+                )
+            )
 
     return actions
 

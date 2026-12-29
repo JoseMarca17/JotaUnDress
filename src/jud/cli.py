@@ -136,19 +136,10 @@ def main(
         return
 
     if target is None:
-        if interactive:
-            start_repl(
-                console,
-                animate_banner=not no_anim,
-                show_header=not no_banner,
-            )
-            return
-        if not json_output and not no_banner:
-            show_banner(version=__version__, animate=not no_anim)
-        console.print(
-            "[#a1a1aa]Usage:[/] [bold #e4e4e7]jud <file>[/]  "
-            "[#a1a1aa]•[/]  [bold #e4e4e7]jud -i[/] [#a1a1aa](interactive REPL)[/]  "
-            "[#a1a1aa]•[/]  [bold #e4e4e7]jud --help[/]"
+        start_repl(
+            console,
+            animate_banner=not no_anim,
+            show_header=not no_banner,
         )
         return
 

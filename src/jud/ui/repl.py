@@ -1,7 +1,8 @@
-"""Interactive gothic REPL for JotaUndress (jud).
+"""Consola interactiva de JotaUndress (jud) inspirada en la claridad de juf.
 
-Combines an animated gothic banner, a rich welcome dashboard, numbered quick
-actions from Phase-1 triage, and slash commands against the active target.
+Muestra un resumen claro en español de todo lo que puedes hacer, permite pegar
+o arrastrar la ruta de un archivo directamente y te guía paso a paso con
+opciones numeradas (1, 2, 3...) o comandos slash (/strings, /carve, /viewer...).
 """
 
 from __future__ import annotations
@@ -32,16 +33,16 @@ from jud.utils.io import ensure_output_dir, format_size, read_file_bytes
 
 @dataclass(slots=True)
 class ReplState:
-    """Tracks the currently loaded target file and its latest triage report."""
+    """Guarda el archivo activo y su último reporte de triage."""
 
     target: Path | None = None
     report: AnalysisReport | None = None
 
 
 def parse_repl_line(line: str) -> tuple[str, list[str]]:
-    """Split a REPL line into (command, args).
+    """Separa una línea del REPL en (comando, argumentos).
 
-    Bare inputs without a leading '/' are treated as file paths for `open`.
+    Si no empieza con '/', se interpreta como ruta de archivo para `open`.
     """
     stripped = line.strip()
     if not stripped:
@@ -63,82 +64,70 @@ def parse_repl_line(line: str) -> tuple[str, list[str]]:
     return parts[0].lower(), parts[1:]
 
 
-def _print_welcome_card(console: Console) -> None:
-    """Display a framed gothic welcome card with quick tips and tool status."""
+def _print_repl_welcome(console: Console) -> None:
+    """Muestra una tarjeta clara estilo juf con todo lo que puedes hacer en jud."""
     tools_status = available_tools()
     ready = [name for name, path in tools_status.items() if path]
-    tools_label = (
-        f"[{RICH_THEME['ok']}]{', '.join(ready)}[/]"
-        if ready
-        else f"[{RICH_THEME['muted']}]none detected (optional)[/]"
-    )
+    tools_text = ", ".join(ready) if ready else "ninguna detectada (opcional)"
 
-    grid = Table.grid(padding=(0, 2))
-    grid.add_column(style=RICH_THEME["title"], no_wrap=True)
-    grid.add_column(style=RICH_THEME["bone"])
-    grid.add_row("Mode", "Interactive Forensics & Steganography Console")
-    grid.add_row("Quick Start", "Paste/drop a file path directly to run Phase-1 triage")
-    grid.add_row("Shortcuts", "Type [bold #e11d48]1..N[/] to run a recommended step, or [bold #e4e4e7]/help[/]")
-    grid.add_row("Ext. Tools", tools_label)
+    tips = Text()
+    tips.append("  Pega o arrastra la ", style=RICH_THEME["muted"])
+    tips.append("ruta de un archivo", style="bold #e11d48")
+    tips.append(" para analizarlo al instante, o usa estos comandos:\n\n", style=RICH_THEME["muted"])
+
+    items = (
+        ("/open <ruta> ", "cargar un archivo (si no pones ruta, te la pide)"),
+        ("/triage      ", "volver a mostrar el resumen completo del archivo"),
+        ("/strings     ", "buscar flags, URLs, Base64, hex y texto invisible"),
+        ("/carve       ", "extraer archivos escondidos al final o embebidos"),
+        ("/viewer      ", "analizar por filtros visuales (Visual Lab StegOnline++)"),
+        ("/repair-zip  ", "reparar ZIP con falso cifrado (pseudo-encryption)"),
+        ("/tools       ", "ver herramientas externas (zsteg, steghide, exiftool)"),
+        ("/banner      ", "volver a mostrar el banner animado"),
+        ("/clear       ", "limpiar la pantalla"),
+        ("/exit        ", "salir de jud"),
+    )
+    for cmd, desc in items:
+        tips.append(f"  {cmd}", style="bold #fda4af")
+        tips.append(f" {desc}\n", style=RICH_THEME["bone"])
+
+    tips.append("\n  Tip: ", style=RICH_THEME["muted"])
+    tips.append(
+        "después de cargar un archivo, escribe el número (1, 2, 3...) para lanzar cada paso.\n",
+        style="#cbd5e1",
+    )
+    tips.append("  Herramientas externas: ", style=RICH_THEME["muted"])
+    tips.append(tools_text, style=RICH_THEME["ok"] if ready else RICH_THEME["muted"])
 
     console.print(
         Panel(
-            grid,
-            title=f"[{RICH_THEME['title']}]† INTERACTIVE SESSION v{__version__} †[/]",
+            tips,
+            title=f"[bold #e11d48]jud v{__version__}[/] [{RICH_THEME['muted']}]• consola interactiva[/]",
             border_style=RICH_THEME["border_accent"],
-            box=box.HEAVY,
-            padding=(0, 2),
+            box=box.ROUNDED,
+            padding=(0, 1),
         )
     )
-    console.print()
 
 
 def _print_help(console: Console) -> None:
-    table = Table(
-        title="† jud interactive commands †",
-        title_style=RICH_THEME["title"],
-        box=box.SIMPLE_HEAVY,
-        border_style=RICH_THEME["border"],
-        header_style=RICH_THEME["header"],
-        expand=True,
-    )
-    table.add_column("Group", style=RICH_THEME["muted"], no_wrap=True, width=10)
-    table.add_column("Command", style=RICH_THEME["title"], no_wrap=True, width=18)
-    table.add_column("Description", style=RICH_THEME["bone"])
-
-    commands = (
-        ("Archivo", "<file_path>", "Load a file and run Phase-1 triage immediately"),
-        ("Archivo", "/open <file>", "Switch the active file and run triage"),
-        ("Archivo", "/clear", "Unload the active target"),
-        ("Análisis", "/triage", "Re-run Phase-1 triage on the active file"),
-        ("Análisis", "1..N", "Run a numbered step from the recommended actions table"),
-        ("Análisis", "/strings", "Scan flags, URLs, Base64, hex, and zero-width chars"),
-        ("Análisis", "/carve", "Extract tail and validated embedded signatures to ./jud_out/"),
-        ("Visual", "/viewer", "Open the single-window PySide6 Visual Lab"),
-        ("Repair", "/repair-zip", "Clear pseudo-encryption flags on the active ZIP"),
-        ("Sistema", "/tools", "Check optional external tools (zsteg, steghide, exiftool)"),
-        ("Sistema", "/banner", "Replay the gothic animated banner"),
-        ("Sistema", "/help", "Show this command table"),
-        ("Sistema", "/quit", "Exit interactive mode"),
-    )
-    for group, cmd, desc in commands:
-        table.add_row(group, cmd, desc)
-
-    console.print(table)
+    """Reutiliza la tarjeta clara de ayuda dentro del REPL."""
+    _print_repl_welcome(console)
 
 
 def _require_target(state: ReplState, console: Console) -> Path | None:
     if state.target is None:
         console.print(
-            f"[{RICH_THEME['warn']}]No active file.[/] "
-            "Paste a path or run [bold #e4e4e7]/open <file>[/]."
+            f"[{RICH_THEME['warn']}]Aún no hay ningún archivo cargado.[/] "
+            "Pega una ruta o escribe [bold #e4e4e7]/open[/]."
         )
         return None
     return state.target
 
 
 def _load_target(state: ReplState, path_str: str, console: Console) -> None:
-    target = Path(path_str).expanduser().resolve()
+    cleaned = path_str.strip().strip("'\"")
+    target = Path(cleaned).expanduser().resolve()
     try:
         report = run_triage(target)
     except (FileNotFoundError, ValueError) as exc:
@@ -147,17 +136,36 @@ def _load_target(state: ReplState, path_str: str, console: Console) -> None:
 
     state.target = target
     state.report = report
+    console.print()
     print_triage_report(report, console)
+    console.print(
+        f"[{RICH_THEME['muted']}]  → Escribe el número de una opción "
+        f"([bold #e11d48]1-{len(report.actions)}[/]), "
+        "[/][bold #e4e4e7]0[/][#a1a1aa] para cambiar archivo, o [/]"
+        "[bold #e4e4e7]/help[/][#a1a1aa].[/]"
+    )
 
 
 def _run_strings(target: Path, console: Console) -> None:
     res = scan_strings(read_file_bytes(target))
     summary = (
-        f"total={res.total_extracted} • flags={len(res.flags)} • urls={len(res.urls)} "
-        f"• b64={len(res.base64_candidates)} • hex={len(res.hex_candidates)} "
-        f"• zero-width={res.zero_width_count} • trailing-ws={res.trailing_ws_lines}"
+        f"Total extraídos: {res.total_extracted}  •  Flags: {len(res.flags)}  •  "
+        f"URLs: {len(res.urls)}  •  Base64: {len(res.base64_candidates)}  •  "
+        f"Hex: {len(res.hex_candidates)}\n"
+        f"Caracteres invisibles (zero-width): {res.zero_width_count}  •  "
+        f"Líneas con espacios finales: {res.trailing_ws_lines}"
     )
-    console.print(Panel(summary, title=f"[{RICH_THEME['title']}]STRINGS SCAN[/]", border_style=RICH_THEME["border"]))
+    console.print(
+        Panel(
+            summary,
+            title=f"[{RICH_THEME['title']}]BÚSQUEDA DE TEXTO OCULTO[/]",
+            border_style=RICH_THEME["border"],
+            box=box.ROUNDED,
+        )
+    )
+    if not (res.flags or res.urls or res.base64_candidates or res.hex_candidates):
+        console.print(f"[{RICH_THEME['muted']}]  No aparecieron patrones llamativos.[/]")
+        return
     for hit in res.flags[:20]:
         console.print(f"  [{RICH_THEME['crit']}]FLAG[/] 0x{hit.offset:X} ({hit.encoding}): {hit.value}")
     for hit in res.urls[:15]:
@@ -171,41 +179,43 @@ def _run_carve(target: Path, console: Console) -> None:
     ident = detect_identity(data, target.name)
     hits = scan_embedded(data, ident.format_name)
     if not hits:
-        console.print(f"[{RICH_THEME['muted']}]No appended tail or embedded signatures found.[/]")
+        console.print(
+            f"[{RICH_THEME['muted']}]No se encontraron datos extra al final ni firmas embebidas.[/]"
+        )
         return
     written = extract_hits(data, hits)
     for path in written:
-        console.print(f"  [{RICH_THEME['ok']}]EXTRACTED[/] {path}")
+        console.print(f"  [{RICH_THEME['ok']}]EXTRAÍDO[/] {path}")
     console.print(
-        f"[{RICH_THEME['muted']}]Tip: paste an extracted path above (or [/]"
-        f"[bold #e4e4e7]/open <path>[/][{RICH_THEME['muted']}] ) to inspect it next.[/]"
+        f"[{RICH_THEME['muted']}]  Tip: pega la ruta de uno de esos archivos extraídos "
+        "para seguir analizándolo.[/]"
     )
 
 
 def _print_tools(console: Console) -> None:
     table = Table(
-        title="Optional External Tools",
+        title="Herramientas externas opcionales",
         title_style=RICH_THEME["title"],
-        box=box.SIMPLE_HEAVY,
+        box=box.ROUNDED,
         border_style=RICH_THEME["border"],
         header_style=RICH_THEME["header"],
     )
-    table.add_column("Tool", style=RICH_THEME["bone"])
-    table.add_column("Status")
-    table.add_column("Path", style=RICH_THEME["muted"])
+    table.add_column("Herramienta", style=RICH_THEME["bone"])
+    table.add_column("Estado")
+    table.add_column("Ruta", style=RICH_THEME["muted"])
     for name, path in available_tools().items():
         if path:
-            table.add_row(name, f"[{RICH_THEME['ok']}]OK[/]", path)
+            table.add_row(name, f"[{RICH_THEME['ok']}]LISTA[/]", path)
         else:
-            table.add_row(name, f"[{RICH_THEME['warn']}]MISSING[/]", "-")
+            table.add_row(name, f"[{RICH_THEME['warn']}]NO INSTALADA[/]", "-")
     console.print(table)
 
 
 def _prompt_header(state: ReplState) -> Text:
-    """Build a styled prompt line showing active file identity, size, and entropy."""
+    """Construye la barra de prompt con estado del archivo activo."""
     header = Text()
     header.append("╭─ ", style=RICH_THEME["border_accent"])
-    header.append("† jud ", style=RICH_THEME["title"])
+    header.append("jud ", style=RICH_THEME["title"])
     if state.report is not None:
         ident = state.report.identity
         header.append(f"• {state.report.file_name} ", style=RICH_THEME["bone"])
@@ -219,11 +229,11 @@ def _prompt_header(state: ReplState) -> Text:
         header.append(
             f"• {format_size(state.report.size_bytes)} "
             f"• H={state.report.entropy.global_entropy:.2f} "
-            f"• 1-{len(state.report.actions)} or /help",
+            f"• opción 1-{len(state.report.actions)} o /comando",
             style=RICH_THEME["muted"],
         )
     else:
-        header.append("• drop file path or /help", style=RICH_THEME["muted"])
+        header.append("• pega la ruta de un archivo o escribe /open", style=RICH_THEME["muted"])
     return header
 
 
@@ -243,11 +253,19 @@ def _dispatch_action(action_id: str, target: Path, console: Console) -> None:
         repaired = repair_zip_pseudo_encryption(read_file_bytes(target))
         dest = ensure_output_dir() / f"{target.stem}_repaired.zip"
         dest.write_bytes(repaired)
-        console.print(f"[{RICH_THEME['ok']}]REPAIRED[/] {dest}")
+        console.print(f"[{RICH_THEME['ok']}]REPARADO[/] {dest}")
+    elif action_id == "spectrogram":
+        from jud.core.analyzers.audio import save_spectrogram
+
+        try:
+            dest = save_spectrogram(target)
+            console.print(f"[{RICH_THEME['ok']}]ESPECTROGRAMA[/] guardado en {dest}")
+        except RuntimeError as exc:
+            console.print(f"[{RICH_THEME['crit']}]Error:[/] {exc}")
     else:
         console.print(
-            f"[{RICH_THEME['warn']}]Action '{action_id}' can be invoked via "
-            "CLI subcommands or API (see /help).[/]"
+            f"[{RICH_THEME['warn']}]La opción '{action_id}' está disponible "
+            "desde sus subcomandos o API (revisa /help).[/]"
         )
 
 
@@ -257,10 +275,10 @@ def start_repl(
     animate_banner: bool = True,
     show_header: bool = True,
 ) -> None:
-    """Run the interactive JotaUndress REPL loop."""
+    """Inicia el bucle interactivo guiado de JotaUndress."""
     if show_header:
         show_banner(version=__version__, animate=animate_banner)
-        _print_welcome_card(console)
+        _print_repl_welcome(console)
 
     state = ReplState()
     if initial_target is not None:
@@ -271,36 +289,54 @@ def start_repl(
             console.print(_prompt_header(state))
             line = input("╰─❯ ").strip()
         except (EOFError, KeyboardInterrupt):
-            console.print(f"\n[{RICH_THEME['muted']}]Stay sharp in the dark. †[/]")
+            console.print(f"\n[{RICH_THEME['muted']}]Nos vemos en las sombras. †[/]")
             break
 
         if not line:
             continue
 
-        # Allow running recommended next-step numbers directly (e.g. "1", "2").
+        # Permite elegir opciones numeradas tras un triage (1..N) o 0 para cambiar archivo.
+        if line == "0":
+            try:
+                new_path = input("  Ruta del archivo: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                continue
+            if new_path:
+                _load_target(state, new_path, console)
+            continue
+
         if line.isdigit() and state.report is not None and state.target is not None:
             idx = int(line) - 1
             if 0 <= idx < len(state.report.actions):
                 _dispatch_action(state.report.actions[idx].action_id, state.target, console)
                 continue
             console.print(
-                f"[{RICH_THEME['warn']}]Step '{line}' out of range "
-                f"(1-{len(state.report.actions)}).[/]"
+                f"[{RICH_THEME['warn']}]Opción '{line}' fuera de rango "
+                f"(usa 1-{len(state.report.actions)} o 0 para cambiar archivo).[/]"
             )
             continue
 
         cmd, args = parse_repl_line(line)
 
         if cmd in ("quit", "exit", "q"):
-            console.print(f"[{RICH_THEME['muted']}]Exiting jud. †[/]")
+            console.print(f"[{RICH_THEME['muted']}]Saliendo de jud. †[/]")
             break
         if cmd in ("help", "h", "?"):
             _print_help(console)
         elif cmd == "banner":
             show_banner(version=__version__, animate=True)
+        elif cmd == "clear":
+            console.clear()
+            show_banner(version=__version__, animate=False)
+            _print_repl_welcome(console)
         elif cmd == "open":
             if not args:
-                console.print(f"[{RICH_THEME['warn']}]Usage:[/] /open <file>")
+                try:
+                    chosen = input("  Ruta del archivo: ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    continue
+                if chosen:
+                    _load_target(state, chosen, console)
             else:
                 _load_target(state, " ".join(args), console)
         elif cmd == "triage":
@@ -325,12 +361,8 @@ def start_repl(
                 _dispatch_action("repair_zip", target, console)
         elif cmd == "tools":
             _print_tools(console)
-        elif cmd == "clear":
-            state.target = None
-            state.report = None
-            console.print(f"[{RICH_THEME['muted']}]Active target cleared.[/]")
         else:
             console.print(
-                f"[{RICH_THEME['warn']}]Unknown command '/{cmd}'.[/] "
-                "Try [bold #e4e4e7]/help[/]."
+                f"[{RICH_THEME['warn']}]Comando desconocido '/{cmd}'.[/] "
+                "Escribe [bold #e4e4e7]/help[/] para ver las opciones."
             )

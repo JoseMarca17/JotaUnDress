@@ -84,12 +84,16 @@ def _matches_signature(data: bytes, sig: MagicSignature) -> bool:
 
 def _looks_like_text(sample: bytes) -> bool:
     """Heuristic check for mostly printable UTF-8/ASCII text samples."""
-    if not sample:
+    if not sample or b"\x00" in sample:
         return False
-    if b"\x00" in sample:
+    try:
+        decoded = sample.decode("utf-8", errors="ignore")
+    except UnicodeDecodeError:
         return False
-    printable = sum(1 for b in sample if b in (9, 10, 13) or 32 <= b <= 126)
-    return (printable / len(sample)) >= 0.85
+    if not decoded:
+        return False
+    printable = sum(1 for ch in decoded if ch in "\t\n\r" or ch.isprintable())
+    return (printable / len(decoded)) >= 0.85
 
 
 def _detect_polyglot_hints(data: bytes, primary_format: str) -> list[str]:
